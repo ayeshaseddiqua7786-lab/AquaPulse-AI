@@ -1,0 +1,17 @@
+"use client";
+import React,{useEffect,useState} from "react";
+import Link from "next/link";
+import {AlertTriangle,ArrowUpRight,Droplets,Gauge,TrendingUp,Waves} from "lucide-react";
+import {api} from "@/lib/api";
+
+export default function OverviewPage(){
+ const [d,setD]=useState<any>(null);const [n,setN]=useState<any[]>([]);const [r,setR]=useState<any[]>([]);
+ useEffect(()=>{Promise.all([api.getOverview(),api.getNeighborhoods(),api.getRecommendations()]).then(([x,y,z])=>{setD(x);setN(y.items);setR(z.items)}).catch(()=>null)},[]);
+ const cards=[{label:"Resilience score",value:d?`${d.resilience_score}`:"—",unit:"/100",icon:Gauge,t:"text-cyan-300"},{label:"Predicted demand",value:d?`${d.predicted_demand.value}`:"—",unit:"ML/day",icon:Droplets,t:"text-sky-300"},{label:"Supply gap",value:d?`${d.supply_demand_gap.value}`:"—",unit:"ML/day",icon:TrendingUp,t:"text-amber-300"},{label:"Active anomalies",value:d?.active_anomalies??"—",unit:"suspected",icon:AlertTriangle,t:"text-rose-300"}];
+ return <main className="mx-auto max-w-[1440px] px-4 py-8 sm:px-6"><div className="flex items-end justify-between"><div><div className="section-kicker">City operations</div><h1 className="mt-2 font-display text-3xl font-bold text-white">Water resilience overview</h1></div><span className="badge badge-moderate">Live demo scenario</span></div>
+ <p className="mt-2 text-xs text-slate-500">Demonstration estimates — no live sensor or municipal measurements are connected.</p>
+ <section className="mt-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">{cards.map(({label,value,unit,icon:Icon,t})=> <article key={label} className="dashboard-card p-5"><div className="flex items-center justify-between text-xs text-slate-400">{label}<Icon className={`h-4 w-4 ${t}`}/></div><div className="mt-3 metric-value">{value}<span className="ml-1 text-sm font-normal text-slate-500">{unit}</span></div></article>)}</section>
+ <section className="mt-4 grid gap-4 lg:grid-cols-[1.35fr_.65fr]"><article className="dashboard-card p-5"><div className="flex items-center justify-between"><div><h2 className="font-display font-bold text-white">Neighborhood risk</h2><p className="mt-1 text-xs text-slate-500">Predicted stress scores</p></div><Link href="/map" className="text-xs font-bold text-cyan-300">Open map <ArrowUpRight className="inline h-3 w-3"/></Link></div><div className="mt-5 space-y-4">{n.map(x=><div key={x.id} className="status-row"><div><p className="text-sm font-semibold text-white">{x.name}</p><p className="text-xs text-slate-500">{x.demand} ML demand · {x.supply} ML supply</p></div><div className="flex w-2/5 items-center gap-3"><div className="h-1.5 flex-1 overflow-hidden rounded-full bg-slate-800"><div className={`h-full ${x.risk>=80?"bg-rose-400":x.risk>=60?"bg-orange-400":x.risk>=40?"bg-yellow-400":"bg-emerald-400"}`} style={{width:`${x.risk}%`}}/></div><span className="w-8 text-right font-bold text-white">{x.risk}</span></div></div>)}</div></article>
+ <article className="dashboard-card p-5"><h2 className="font-display font-bold text-white">Priority actions</h2><div className="mt-4 space-y-3">{r.slice(0,3).map(x=><div key={x.id} className="rounded-lg border border-white/[0.07] bg-white/[0.02] p-3"><div className="flex justify-between"><span className={`badge badge-${x.priority.toLowerCase()}`}>{x.priority}</span><span className="text-[10px] text-slate-500">{x.location}</span></div><p className="mt-2 text-xs leading-5 text-slate-300">{x.action}</p></div>)}</div></article></section>
+ </main>
+}
